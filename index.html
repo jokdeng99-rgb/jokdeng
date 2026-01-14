@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StreamClip AI</title>
+    <style>
+        :root { --primary: #6366f1; --bg: #0f172a; --card-bg: #1e293b; --text: #f8fafc; --yt-red: #ff0000; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg); color: var(--text); margin: 0; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        header { width: 100%; padding: 20px; background: var(--card-bg); text-align: center; border-bottom: 1px solid #334155; }
+        .container { max-width: 900px; width: 95%; margin-top: 40px; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab-btn { flex: 1; padding: 10px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; }
+        .tab-btn.active { background: var(--primary); color: white; }
+        .tab-btn.inactive { background: #0f172a; color: #cbd5f5; border: 1px solid #334155; }
+        .input-section { background: var(--card-bg); padding: 30px; border-radius: 12px; text-align: center; border: 1px solid #334155; }
+        input { width: 60%; padding: 12px; border-radius: 8px; border: 2px solid #334155; background: #0f172a; color: white; margin-bottom: 10px; }
+        .btn { padding: 12px 25px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .primary-btn { background: var(--primary); color: white; }
+        .yt-btn { background: var(--yt-red); color: white; margin-top: 10px; display: inline-block; text-decoration: none; font-size: 0.9rem; }
+        .results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; margin-top: 40px; }
+        .clip-card { background: var(--card-bg); border-radius: 10px; border: 1px solid #334155; padding: 15px; position: relative; }
+        .step-box { background: #0f172a; padding: 10px; border-radius: 6px; margin-top: 10px; font-size: 0.85rem; text-align: left; }
+        .status-tag { position: absolute; top: 10px; right: 10px; background: #10b981; padding: 4px 8px; border-radius: 4px; font-size: 0.7rem; display: none; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>StreamClip<span style="color: var(--primary);">AI</span></h1>
+</header>
+
+<div class="container">
+    <div class="tabs">
+        <button id="tab-manual" class="tab-btn active" onclick="switchTab('manual')">Manual Download</button>
+        <button id="tab-auto" class="tab-btn inactive" onclick="switchTab('auto')">Auto‑Post to YouTube</button>
+    </div>
+
+    <!-- MANUAL MODE -->
+    <div id="panel-manual" class="input-section">
+        <h2>1. Paste Video Link</h2>
+        <input type="text" id="urlInputManual" placeholder="YouTube or Twitch URL...">
+        <button class="btn primary-btn" onclick="processManual()">Find Viral Clips</button>
+        <p id="statusTextManual" style="color: #94a3b8; margin-top: 15px;"></p>
+    </div>
+
+    <!-- AUTO MODE -->
+    <div id="panel-auto" class="input-section" style="display:none;">
+        <h2>Auto‑Clip & Post to YouTube Shorts</h2>
+        <button class="btn" style="background:#fff; color:#000; margin-bottom:10px;" onclick="connectYouTube()">
+            Connect YouTube
+        </button><br>
+        <input type="text" id="urlInputAuto" placeholder="Paste YouTube/Twitch URL...">
+        <button class="btn primary-btn" onclick="startProcessing()">Clip & Auto‑Post</button>
+        <p id="statusTextAuto" style="color: #94a3b8; margin-top: 15px;"></p>
+    </div>
+
+    <div class="results-grid" id="resultsGrid"></div>
+</div>
+
+<script>
+const BACKEND_URL = "http://127.0.0.1:5000"; // change later to your VPS URL
+
+function switchTab(tab) {
+    const manualBtn = document.getElementById('tab-manual');
+    const autoBtn = document.getElementById('tab-auto');
+    const panelManual = document.getElementById('panel-manual');
+    const panelAuto = document.getElementById('panel-auto');
+    if (tab === 'manual') {
+        manualBtn.classList.add('active'); manualBtn.classList.remove('inactive');
+        autoBtn.classList.add('inactive'); autoBtn.classList.remove('active');
+        panelManual.style.display = ''; panelAuto.style.display = 'none';
+    } else {
+        autoBtn.classList.add('active'); autoBtn.classList.remove('inactive');
+        manualBtn.classList.add('inactive'); manualBtn.classList.remove('active');
+        panelAuto.style.display = ''; panelManual.style.display = 'none';
+    }
+}
+
+// --- MANUAL MODE (fake demo clips for now) ---
+function processManual() {
+    const status = document.getElementById('statusTextManual');
+    const grid = document.getElementById('resultsGrid');
+    const url = document.getElementById('urlInputManual').value.trim();
+    if (!url) { alert("Paste a URL first"); return; }
+
+    status.innerText = "Searching for highlights...";
+    grid.innerHTML = '';
+
+    setTimeout(() => {
+        status.innerText = "Found 2 perfect moments!";
+        const clips = [
+            { title: "Insane Gaming Play", duration: "00:45" },
+            { title: "Funny Stream Moment", duration: "00:58" }
+        ];
+        clips.forEach((clip, index) => {
+            grid.innerHTML += `
+                <div class="clip-card">
+                    <div style="width:100%; height:180px; background:#000; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:2rem;">🎬</div>
+                    <h3>${clip.title}</h3>
+                    <p style="color:#94a3b8">Duration: ${clip.duration}</p>
+                    <div class="step-box">
+                        <strong>Step 1:</strong> 
+                        <button class="btn" style="background:#10b981; color:white; width:100%; margin:5px 0;"
+                            onclick="alert('Here you will download the real MP4 once backend is wired.')">
+                            Download Clip
+                        </button>
+                        <strong>Step 2:</strong>
+                        <a href="https://www.youtube.com/upload" target="_blank" class="btn yt-btn" style="width:calc(100% - 20px); text-align:center;">Open YouTube Upload</a>
+                    </div>
+                </div>
+            `;
+        });
+    }, 1500);
+}
+
+// --- AUTO MODE (talks to backend /auth/youtube and /upload) ---
+function connectYouTube() {
+    window.open(`${BACKEND_URL}/auth/youtube`, "_blank");
+}
+
+function startProcessing() {
+    const input = document.getElementById('urlInputAuto').value.trim();
+    const status = document.getElementById('statusTextAuto');
+    const grid = document.getElementById('resultsGrid');
+
+    if (!input) { alert("Please enter a URL!"); return; }
+
+    grid.innerHTML = '';
+    status.innerText = "🤖 AI is searching for viral moments...";
+
+    // demo: just show 2 cards; real logic will come from backend
+    setTimeout(() => {
+        status.innerText = "✅ Shorts ready to upload.";
+        renderClips();
+    }, 2000);
+}
+
+function renderClips() {
+    const grid = document.getElementById('resultsGrid');
+    const clips = [
+        { id: 1, title: "Epic Gaming Moment #1" },
+        { id: 2, title: "Funniest Reaction #1" }
+    ];
+    grid.innerHTML = '';
+    clips.forEach(clip => {
+        grid.innerHTML += `
+            <div class="clip-card" id="card-${clip.id}">
+                <div class="status-tag" id="status-${clip.id}">POSTED</div>
+                <div style="width:100%; height:300px; background:#000; display:flex; align-items:center; justify-content:center;">▶️</div>
+                <h3>${clip.title}</h3>
+                <div class="step-box">
+                    <label><input type="checkbox" checked> Auto‑Post to YouTube</label>
+                    <button style="margin-top:10px; width:100%; padding:8px; background:#ef4444; color:white; border:none; border-radius:4px; cursor:pointer;" 
+                            onclick="uploadToYT(${clip.id})">
+                        Publish to Shorts Now
+                    </button>
+                </div>
+            </div>
+        `;
+    });
+}
+
+async function uploadToYT(id) {
+    const card = document.getElementById(`card-${id}`);
+    const btn = card.querySelector("button");
+    const title = card.querySelector("h3").innerText;
+
+    btn.innerText = "Uploading to YouTube...";
+    btn.disabled = true;
+
+    const payload = {
+        file_path: "downloads/my_test_clip.mp4", // change later to real clip
+        title: title,
+        description: "Uploaded via StreamClip AI"
+    };
+
+    try {
+        const res = await fetch(`${BACKEND_URL}/upload`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            alert("Upload failed: " + (data.error || "unknown error"));
+            btn.innerText = "Publish to Shorts Now";
+            btn.disabled = false;
+            return;
+        }
+        btn.innerText = "View on YouTube";
+        btn.style.background = "#334155";
+        document.getElementById(`status-${id}`).style.display = "block";
+        window.open("https://www.youtube.com/watch?v=" + data.videoId, "_blank");
+    } catch (e) {
+        alert("Upload failed: " + e.message);
+        btn.innerText = "Publish to Shorts Now";
+        btn.disabled = false;
+    }
+}
+</script>
+</body>
+</html>
